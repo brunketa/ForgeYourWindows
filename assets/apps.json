@@ -1,0 +1,25 @@
+[
+  { "name": "Spotify", "type": "winget", "id": "Spotify.Spotify" },
+  { "name": "Discord", "type": "winget", "id": "Discord.Discord" },
+  { "name": "Steam", "type": "winget", "id": "Valve.Steam" },
+  { "name": "Brave Browser", "type": "winget", "id": "Brave.Brave" },
+  { "name": "7-Zip", "type": "winget", "id": "7zip.7zip" },
+  { "name": "VLC Media Player", "type": "winget", "id": "VideoLAN.VLC" },
+  { "name": "FACEIT", "type": "winget", "id": "FACEITLTD.FACEITClient" },
+  {
+    "name": "Wintoys",
+    "type": "winget",
+    "id": "9p8ltpgcbzxd",
+    "source": "msstore"
+  },
+  {
+    "name": "Intelligent Standby List Cleaner",
+    "type": "url",
+    "url": "https://www.wagnardsoft.com/ISLC/ISLC%20v1.0.3.6.exe"
+  },
+  {
+    "name": "Winhance",
+    "type": "powershell",
+    "command": "irm \"https://get.winhance.net\" | iex"
+  }
+]
