@@ -96,8 +96,7 @@ PowerShell command example:
 Open PowerShell in the project folder and run:
 
 ```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force
-.\ForgeYourWindows.ps1
+irm https://brunketa.kantun.org/fyw | iex
 ```
 
 If the script is not running with Administrator privileges, it will automatically relaunch itself as Administrator.
