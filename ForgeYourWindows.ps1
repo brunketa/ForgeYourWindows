@@ -12,6 +12,7 @@ if (-not $isAdmin) {
     Start-Process powershell.exe `
         -Verb RunAs `
         -ArgumentList @(
+        "-NoExit",
         "-NoProfile",
         "-ExecutionPolicy", "Bypass",
         "-File", "`"$PSCommandPath`""
@@ -55,16 +56,43 @@ function Set-RegValue {
         [string]$Type = "DWord"
     )
 
-    if (-not (Test-Path $Path)) {
-        New-Item -Path $Path -Force | Out-Null
-    }
+    try {
+        if (-not (Test-Path $Path)) {
+            New-Item -Path $Path -Force | Out-Null
+        }
 
-    New-ItemProperty `
-        -Path $Path `
-        -Name $Name `
-        -Value $Value `
-        -PropertyType $Type `
-        -Force | Out-Null
+        $existing = Get-ItemProperty -Path $Path -Name $Name -ErrorAction SilentlyContinue
+
+        if ($null -ne $existing) {
+            Set-ItemProperty -Path $Path -Name $Name -Value $Value -Force
+        }
+        else {
+            New-ItemProperty `
+                -Path $Path `
+                -Name $Name `
+                -Value $Value `
+                -PropertyType $Type `
+                -Force | Out-Null
+        }
+    }
+    catch {
+        throw "Registry write failed for $Path :: $Name. $($_.Exception.Message)"
+    }
+}
+
+function Invoke-Step {
+    param(
+        [string]$StepName,
+        [scriptblock]$Action
+    )
+
+    try {
+        & $Action
+    }
+    catch {
+        Write-Host "$StepName failed." -ForegroundColor Red
+        Write-Host $_.Exception.Message -ForegroundColor DarkRed
+    }
 }
 
 function Create-RestorePoint {
@@ -176,7 +204,7 @@ function Start-WindowsUpdate {
 function Install-WingetApp {
     param($App)
 
-    $args = @(
+    $wingetArgs = @(
         "install",
         "--id", $App.id,
         "--exact",
@@ -186,10 +214,10 @@ function Install-WingetApp {
     )
 
     if ($App.source) {
-        $args += @("--source", $App.source)
+        $wingetArgs += @("--source", $App.source)
     }
 
-    winget @args
+    winget @wingetArgs
 }
 
 function Install-UrlApp {
@@ -232,11 +260,6 @@ function Install-AppsFromJson {
         return
     }
 
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Write-Host "winget was not found. Install App Installer from Microsoft Store." -ForegroundColor Red
-        return
-    }
-
     try {
         $apps = Get-Content $appsPath -Raw | ConvertFrom-Json
     }
@@ -265,6 +288,10 @@ function Install-AppsFromJson {
         try {
             switch ($app.type.ToLower()) {
                 "winget" {
+                    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+                        Write-Host "winget was not found. Install App Installer from Microsoft Store." -ForegroundColor Red
+                        continue
+                    }
                     Install-WingetApp -App $app
                 }
 
@@ -304,31 +331,31 @@ if (Test-Path $winhanceConfigPath) {
 }
 
 if (Ask-YesNo "Create a System Restore Point?") {
-    Create-RestorePoint
+    Invoke-Step "Create restore point" { Create-RestorePoint }
 }
 
 if (Ask-YesNo "Apply privacy, ads, Bing and telemetry tweaks?") {
-    Apply-PrivacyTweaks
+    Invoke-Step "Apply privacy tweaks" { Apply-PrivacyTweaks }
 }
 
 if (Ask-YesNo "Apply Explorer tweaks?") {
-    Apply-ExplorerTweaks
+    Invoke-Step "Apply Explorer tweaks" { Apply-ExplorerTweaks }
 }
 
 if (Ask-YesNo "Enable dark mode?") {
-    Enable-DarkMode
+    Invoke-Step "Enable dark mode" { Enable-DarkMode }
 }
 
 if (Ask-YesNo "Disable Fast Startup?") {
-    Disable-FastStartup
+    Invoke-Step "Disable Fast Startup" { Disable-FastStartup }
 }
 
 if (Ask-YesNo "Install applications from assets/apps.json?") {
-    Install-AppsFromJson
+    Invoke-Step "Install applications" { Install-AppsFromJson }
 }
 
 if (Ask-YesNo "Start Windows Update?") {
-    Start-WindowsUpdate
+    Invoke-Step "Start Windows Update" { Start-WindowsUpdate }
 }
 
 Write-Host ""
